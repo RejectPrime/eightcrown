@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eightcrown</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  *{box-sizing:border-box}
+  body{background:radial-gradient(circle at 50% 0%,#1a0f2e 0%,#07050d 70%);
+       color:#c9b8e8;margin:0;padding:20px;max-width:600px;margin:0 auto;
+       min-height:100vh;font-family:Vazirmatn,Tahoma,system-ui,sans-serif}
+  .screen{display:none}
+  .screen.on{display:block;animation:fadeIn .5s ease}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  #splash{text-align:center;padding-top:20vh}
+  #splash h1{letter-spacing:9px;font-size:30px;color:#c0392b;margin:0;
+             text-shadow:0 0 22px rgba(192,57,43,.55);animation:pulse 3.5s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.62}}
+  #splash .sub{color:#6b5a8a;font-size:13px;letter-spacing:3px;margin-top:10px}
+  header{display:flex;justify-content:space-between;align-items:center;
+         border-bottom:1px solid #3a2a52;padding-bottom:12px;margin-bottom:20px;
+         font-size:14px;color:#8a7aa8}
+  .gold{color:#d4a017}
+  h2{font-size:20px;color:#e0d0f0;margin:0 0 12px;letter-spacing:1px}
+  #text{line-height:2;font-size:15px;min-height:120px;white-space:pre-wrap;color:#b8a8d0}
+  .choices{margin-top:24px;display:flex;flex-direction:column;gap:10px}
+  button{background:#180f28;color:#c9b8e8;border:1px solid #42305e;
+         padding:14px 18px;border-radius:10px;font-size:15px;text-align:right;
+         font-family:inherit;width:100%;position:relative;overflow:hidden;
+         transition:transform .12s,border-color .25s,background .25s}
+  button:hover{border-color:#7a4ab8}
+  button:active{transform:scale(.97);background:#241640}
+  button:disabled{opacity:.3}
+  button::after{content:'';position:absolute;top:50%;left:50%;width:0;height:0;
+                border-radius:50%;background:rgba(192,57,43,.35);
+                transform:translate(-50%,-50%)}
+  button.rip::after{animation:rip .5s ease-out}
+  @keyframes rip{to{width:320px;height:320px;opacity:0}}
+  .big{background:#2a1020;border-color:#7a2535;color:#e05545;
+       text-align:center;letter-spacing:5px;margin-top:40px}
+  #log{margin-top:20px;font-size:12px;color:#5a4a72;min-height:18px}
+  .shift{animation:shift .4s ease}
+  @keyframes shift{from{opacity:0;transform:translateX(-18px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<div class="screen on" id="splash">
+  <h1>EIGHTCROWN</h1>
+  <div class="sub">هشت تاج ، هشت شیطان</div>
+  <button class="big" onclick="go('lang')">شروع</button>
+</div>
+
+<div class="screen" id="lang">
+  <h2>زبان را انتخاب کن</h2>
+  <div class="choices">
+    <button onclick="setLang('fa')">فارسی</button>
+    <button disabled>English — soon</button>
+  </div>
+</div>
+
+<div class="screen" id="intro">
+  <h2>پیش از آغاز</h2>
+  <div id="text" style="min-height:auto">هشت پادشاهِ شیطان، جهان را از هیچ ساختند.
+
+هر کدام بخشی از راز آفرینش را در تاج خود پنهان کرد و به خواب رفت.
+
+هزار سال گذشت. تاج‌ها هنوز می‌تپند — و کسی باید بیدارشان کند.</div>
+  <div class="choices">
+    <button onclick="startGame()">ادامه</button>
+  </div>
+</div>
+
+<div class="screen" id="game">
+  <header>
+    <span id="who">—</span>
+    <span><span class="gold" id="gold">0</span> سکه</span>
+  </header>
+  <h2 id="title"></h2>
+  <div id="text2"></div>
+  <div class="choices" id="choices"></div>
+  <div id="log"></div>
+</div>
+
+<script>
+const tg = window.Telegram?.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+
+const state = {
+  name: tg?.initDataUnsafe?.user?.first_name || "غریبه",
+  gold: 10,
+  items: [],
+  scene: "start"
+};
+
+const scenes = {
+  start: {
+    title: "بندرِ خاکستر",
+    text: "باد بوی گوگرد می‌دهد. هشت کشتی سوخته در خلیج لنگر انداخته‌اند، هر کدام پرچم یکی از پادشاهان شیطان را.\n\nدلالی یک‌چشم از روی اسکله نگاهت می‌کند.",
+    choices: [
+      { label: "به سراغ دلال برو", go: "broker" },
+      { label: "لاشه‌ی کشتی‌ها را بگرد", go: "wrecks" }
+    ]
+  },
+  broker: {
+    title: "دلالِ یک‌چشم",
+    text: "می‌گوید: «هشت تاج هنوز زیر این آب‌ها نفس می‌کشند. من نقشه دارم. پنج سکه.»\n\nچشم سالمش برق می‌زند.",
+    choices: [
+      { label: "نقشه را بخر (۵ سکه)", go: "map", cost: 5, item: "نقشه‌ی خون" },
+      { label: "رد کن و برو", go: "start" }
+    ]
+  },
+  wrecks: {
+    title: "لاشه‌ها",
+    text: "زیر تیرِ سوخته‌ای کیسه‌ای پیدا می‌کنی. سکه‌ها هنوز گرم‌اند.",
+    choices: [
+      { label: "برش دار (+۸ سکه)", go: "start", gain: 8 }
+    ]
+  },
+  map: {
+    title: "نقشه‌ی خون",
+    text: "خط‌ها با چیزی سرخ کشیده شده‌اند و به جزیره‌ای بی‌نام می‌رسند.\n\nزیرش یک کلمه: «اولی هنوز بیدار است.»",
+    choices: [
+      { label: "بازگشت به بندر", go: "start" }
+    ]
+  }
+};
+
+function go(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  tg?.HapticFeedback?.impactOccurred('light');
+}
+
+function setLang(l) { go('intro'); }
+function startGame() { go('game'); render(); }
+
+function render() {
+  const s = scenes[state.scene];
+  document.getElementById('who').textContent = state.name;
+  document.getElementById('gold').textContent = state.gold;
+
+  const t = document.getElementById('title');
+  const x = document.getElementById('text2');
+  t.textContent = s.title;
+  x.textContent = s.text;
+  t.classList.remove('shift'); x.classList.remove('shift');
+  void t.offsetWidth;
+  t.classList.add('shift'); x.classList.add('shift');
+
+  const box = document.getElementById('choices');
+  box.innerHTML = '';
+  s.choices.forEach(c => {
+    const b = document.createElement('button');
+    b.textContent = c.label;
+    if (c.cost && state.gold < c.cost) b.disabled = true;
+    b.onclick = () => {
+      b.classList.add('rip');
+      setTimeout(() => choose(c), 220);
+    };
+    box.appendChild(b);
+  });
+
+  document.getElementById('log').textContent =
+    state.items.length ? "همراهت: " + state.items.join(" ، ") : "";
+}
+
+function choose(c) {
+  if (c.cost) state.gold -= c.cost;
+  if (c.gain) state.gold += c.gain;
+  if (c.item && !state.items.includes(c.item)) state.items.push(c.item);
+  state.scene = c.go;
+  tg?.HapticFeedback?.impactOccurred('medium');
+  render();
+}
+</script>
+</body>
+</html>
